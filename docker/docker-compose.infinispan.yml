@@ -1,0 +1,56 @@
+# Three Infinispan servers on one bridge network, plus an optional tools container.
+#
+#   docker compose -f docker/docker-compose.infinispan.yml up -d --build
+#   docker compose -f docker/docker-compose.infinispan.yml --profile tools run --rm tools features --vendor infinispan --mode client --addresses ispn1:11222,ispn2:11222,ispn3:11222 --user admin --password admin
+#
+# USER/PASS create the throw-away admin account of the POC; do not reuse them anywhere real.
+name: poc-imdg-infinispan
+
+x-member: &member
+  build:
+    context: ..
+    dockerfile: docker/infinispan/Dockerfile
+  image: poc-imdg/infinispan:16.3.3
+  environment:
+    USER: admin
+    PASS: admin
+    JAVA_OPTIONS: -Xms1g -Xmx1g
+  volumes:
+    - ./infinispan/infinispan.xml:/opt/infinispan/server/conf/infinispan.xml:ro
+    - ./infinispan/poc-jgroups-tcp.xml:/opt/infinispan/server/conf/poc-jgroups-tcp.xml:ro
+  networks: [poc]
+
+services:
+  ispn1:
+    <<: *member
+    hostname: ispn1
+    ports: ["11222:11222"]
+
+  ispn2:
+    <<: *member
+    hostname: ispn2
+    ports: ["11223:11222"]
+
+  ispn3:
+    <<: *member
+    hostname: ispn3
+    ports: ["11224:11222"]
+
+  tools:
+    # The server image already carries a JDK, so the tools run in it: the POC needs no
+    # third base image. The jar is mounted; its own entrypoint replaces the server's.
+    image: poc-imdg/infinispan:16.3.3
+    profiles: [tools]
+    user: "0:0"
+    working_dir: /opt/imdg
+    # The image sets JAVA_HOME but does not put java on the PATH.
+    entrypoint: ["/usr/lib/jvm/default-java/bin/java", "-Xms1g", "-Xmx3g", "-jar", "/opt/imdg/imdg-tools.jar"]
+    volumes:
+      - ../imdg-tools/target/imdg-tools-1.0.0-SNAPSHOT.jar:/opt/imdg/imdg-tools.jar:ro
+      - ../results:/opt/imdg/results
+    networks: [poc]
+    depends_on: [ispn1, ispn2, ispn3]
+
+networks:
+  poc:
+    name: poc-imdg-infinispan

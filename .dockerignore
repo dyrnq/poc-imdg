@@ -1,0 +1,13 @@
+# Only the jars the server images need are sent to the Docker daemon.
+.git
+.gitignore
+.claude
+results
+docs
+imdg-tools/target
+imdg-infinispan/target
+imdg-it/target
+imdg-api/target/*
+!imdg-api/target/imdg-api-1.0.0-SNAPSHOT.jar
+imdg-hazelcast/target/*
+!imdg-hazelcast/target/imdg-hazelcast-1.0.0-SNAPSHOT.jar

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.poc.imdg</groupId>
+    <artifactId>poc-imdg</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>imdg-it</artifactId>
+  <name>imdg-it</name>
+  <description>Embedded-cluster tests shared by both products</description>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.poc.imdg</groupId>
+      <artifactId>imdg-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.poc.imdg</groupId>
+      <artifactId>imdg-hazelcast</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.poc.imdg</groupId>
+      <artifactId>imdg-infinispan</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>ch.qos.logback</groupId>
+      <artifactId>logback-classic</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <!-- Each test starts real cluster members; give them room and do not run them in parallel. -->
+          <forkCount>1</forkCount>
+          <reuseForks>false</reuseForks>
+          <argLine>-Xmx2g</argLine>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

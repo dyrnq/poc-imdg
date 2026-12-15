@@ -1,0 +1,56 @@
+<infinispan
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="urn:infinispan:config:16.3 https://infinispan.org/schemas/infinispan-config-16.3.xsd
+                            urn:infinispan:server:16.3 https://infinispan.org/schemas/infinispan-server-16.3.xsd"
+      xmlns="urn:infinispan:config:16.3"
+      xmlns:server="urn:infinispan:server:16.3">
+
+   <jgroups>
+      <stack-file name="poc-tcp" path="poc-jgroups-tcp.xml"/>
+   </jgroups>
+
+   <cache-container name="poc" statistics="true">
+      <transport cluster="poc" stack="poc-tcp" node-name="${infinispan.node.name:}"/>
+      <!--
+        The media type must match what the Hot Rod client sends. Infinispan 16 clients
+        marshal with Protostream, so the caches store application/x-protostream; the client
+        wraps every key and value in a small Protostream envelope.
+      -->
+      <distributed-cache name="poc-cache" mode="SYNC" owners="${poc.owners:2}">
+         <encoding media-type="application/x-protostream"/>
+      </distributed-cache>
+      <distributed-cache name="poc-objects" mode="SYNC" owners="${poc.owners:2}">
+         <encoding media-type="application/x-protostream"/>
+      </distributed-cache>
+      <distributed-cache name="poc-cache-locks" mode="SYNC" owners="${poc.owners:2}">
+         <encoding media-type="application/x-protostream"/>
+      </distributed-cache>
+
+      <security>
+         <authorization/>
+      </security>
+   </cache-container>
+
+   <server xmlns="urn:infinispan:server:16.3">
+      <interfaces>
+         <interface name="public">
+            <inet-address value="${infinispan.bind.address:127.0.0.1}"/>
+         </interface>
+      </interfaces>
+
+      <socket-bindings default-interface="public" port-offset="${infinispan.socket.binding.port-offset:0}">
+         <socket-binding name="default" port="${infinispan.bind.port:11222}"/>
+      </socket-bindings>
+
+      <security>
+         <security-realms>
+            <security-realm name="default">
+               <local-realm/>
+               <properties-realm/>
+            </security-realm>
+         </security-realms>
+      </security>
+
+      <endpoints socket-binding="default" security-realm="default"/>
+   </server>
+</infinispan>

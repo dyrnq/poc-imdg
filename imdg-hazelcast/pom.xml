@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.poc.imdg</groupId>
+    <artifactId>poc-imdg</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>imdg-hazelcast</artifactId>
+  <name>imdg-hazelcast</name>
+  <description>Hazelcast implementation of imdg-api (embedded member and client)</description>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.poc.imdg</groupId>
+      <artifactId>imdg-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.hazelcast</groupId>
+      <artifactId>hazelcast</artifactId>
+    </dependency>
+    <!-- Since 5.7 the SQL engine is a separate open-source module; the main jar has only the API. -->
+    <dependency>
+      <groupId>com.hazelcast</groupId>
+      <artifactId>hazelcast-sql</artifactId>
+      <version>${hazelcast.version}</version>
+    </dependency>
+  </dependencies>
+</project>

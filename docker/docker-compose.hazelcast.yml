@@ -1,0 +1,57 @@
+# Three Hazelcast members on one bridge network, plus an optional tools container.
+#
+#   docker compose -f docker/docker-compose.hazelcast.yml up -d --build
+#   docker compose -f docker/docker-compose.hazelcast.yml --profile tools run --rm tools features --vendor hazelcast --mode client --addresses hz1:5701,hz2:5701,hz3:5701
+#
+# The tools container joins the cluster network, so the client sees the real member
+# addresses. The published ports (5701-5703) are only for inspecting a member from the host.
+name: poc-imdg-hazelcast
+
+x-member: &member
+  build:
+    context: ..
+    dockerfile: docker/hazelcast/Dockerfile
+  image: poc-imdg/hazelcast:5.7.0
+  environment:
+    # The image reads HAZELCAST_CONFIG; its own default is config/hazelcast-docker.xml.
+    HAZELCAST_CONFIG: /opt/hazelcast/config/hazelcast.xml
+    JAVA_OPTS: -Xms1g -Xmx1g
+    # Exposes the JMX metrics to Prometheus through the agent bundled in the image.
+    PROMETHEUS_PORT: 8080
+  volumes:
+    - ./hazelcast/hazelcast.xml:/opt/hazelcast/config/hazelcast.xml:ro
+  networks: [poc]
+
+services:
+  hz1:
+    <<: *member
+    hostname: hz1
+    ports: ["5701:5701", "18081:8080"]
+
+  hz2:
+    <<: *member
+    hostname: hz2
+    ports: ["5702:5701", "18082:8080"]
+
+  hz3:
+    <<: *member
+    hostname: hz3
+    ports: ["5703:5701", "18083:8080"]
+
+  tools:
+    # The server image already carries a JDK, so the tools run in it: the POC needs no
+    # third base image. The jar is mounted; its own entrypoint replaces the server's.
+    image: poc-imdg/hazelcast:5.7.0
+    profiles: [tools]
+    user: "0:0"
+    working_dir: /opt/imdg
+    entrypoint: ["java", "-Xms1g", "-Xmx3g", "-jar", "/opt/imdg/imdg-tools.jar"]
+    volumes:
+      - ../imdg-tools/target/imdg-tools-1.0.0-SNAPSHOT.jar:/opt/imdg/imdg-tools.jar:ro
+      - ../results:/opt/imdg/results
+    networks: [poc]
+    depends_on: [hz1, hz2, hz3]
+
+networks:
+  poc:
+    name: poc-imdg-hazelcast

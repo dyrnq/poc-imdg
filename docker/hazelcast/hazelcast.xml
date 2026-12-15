@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<hazelcast xmlns="http://www.hazelcast.com/schema/config"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://www.hazelcast.com/schema/config http://www.hazelcast.com/schema/config/hazelcast-config-5.7.xsd">
+   <cluster-name>poc</cluster-name>
+
+   <properties>
+      <property name="hazelcast.phone.home.enabled">false</property>
+   </properties>
+
+   <!-- SQL runs on the Jet engine, which 5.7 disables by default. -->
+   <jet enabled="true"/>
+
+   <network>
+      <port auto-increment="false">5701</port>
+      <!-- The image's health check (hz-healthcheck) talks to the REST endpoint. -->
+      <rest-api enabled="true"/>
+      <join>
+         <!-- Multicast does not cross Docker's bridge networks, so members find each other by name. -->
+         <multicast enabled="false"/>
+         <tcp-ip enabled="true">
+            <member-list>
+               <member>hz1</member>
+               <member>hz2</member>
+               <member>hz3</member>
+            </member-list>
+         </tcp-ip>
+      </join>
+   </network>
+
+   <!-- One synchronous backup: every entry lives on two of the three members. -->
+   <map name="poc-cache">
+      <backup-count>1</backup-count>
+      <async-backup-count>0</async-backup-count>
+   </map>
+   <map name="poc-objects">
+      <backup-count>1</backup-count>
+      <async-backup-count>0</async-backup-count>
+   </map>
+   <map name="poc-cache-locks">
+      <backup-count>1</backup-count>
+      <async-backup-count>0</async-backup-count>
+   </map>
+   <!-- Counters built from an entry processor; the CP subsystem is an Enterprise feature. -->
+   <map name="poc-cache-counters">
+      <backup-count>1</backup-count>
+      <async-backup-count>0</async-backup-count>
+   </map>
+
+   <!--
+     No <cp-subsystem>: CP members are an Enterprise feature and a member with
+     cp-member-count > 0 refuses to start on the open-source edition.
+   -->
+</hazelcast>

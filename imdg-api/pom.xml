@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.poc.imdg</groupId>
+    <artifactId>poc-imdg</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>imdg-api</artifactId>
+  <name>imdg-api</name>
+  <description>Vendor-neutral API used by the benchmark, HA and feature tools</description>
+
+  <dependencies>
+    <!-- Only for PersonInitializer, which the Infinispan client needs. -->
+    <dependency>
+      <groupId>org.infinispan.protostream</groupId>
+      <artifactId>protostream</artifactId>
+    </dependency>
+  </dependencies>
+</project>
