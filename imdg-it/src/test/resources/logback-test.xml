@@ -5,11 +5,19 @@
     </encoder>
   </appender>
 
-  <logger name="com.hazelcast" level="WARN"/>
-  <logger name="org.infinispan" level="WARN"/>
-  <logger name="org.jgroups" level="WARN"/>
+  <!--
+    Two of the tests kill a cluster member on purpose. Hazelcast and Infinispan both log
+    that at WARN level (a member left, the master was re-elected, an in-flight call was
+    lost), and Infinispan logs the shutdown of its internal caches at ERROR. None of it
+    means the test failed, so the products are only logged from ERROR upwards; a real
+    failure still shows up.
+  -->
+  <logger name="com.hazelcast" level="ERROR"/>
+  <logger name="org.infinispan" level="ERROR"/>
+  <logger name="org.jgroups" level="ERROR"/>
+  <logger name="com.poc.imdg" level="INFO"/>
 
-  <root level="WARN">
+  <root level="ERROR">
     <appender-ref ref="STDOUT"/>
   </root>
 </configuration>

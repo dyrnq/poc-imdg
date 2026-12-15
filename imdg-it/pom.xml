@@ -43,7 +43,12 @@
           <!-- Each test starts real cluster members; give them room and do not run them in parallel. -->
           <forkCount>1</forkCount>
           <reuseForks>false</reuseForks>
-          <argLine>-Xmx2g</argLine>
+          <!--
+            The flags Hazelcast asks for on Java 9 and newer: they open the internal API
+            it uses, which is both faster and silences its warning about the modular
+            environment.
+          -->
+          <argLine>-Xmx2g --add-modules java.se --add-exports java.base/jdk.internal.ref=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.management/sun.management=ALL-UNNAMED --add-opens jdk.management/com.sun.management.internal=ALL-UNNAMED</argLine>
         </configuration>
       </plugin>
     </plugins>
