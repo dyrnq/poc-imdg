@@ -188,7 +188,7 @@ abstract class AbstractEmbeddedClusterTest {
     }
 
     @Test
-    void everyEntrySurvivesAMemberCrash() {
+    void everyEntrySurvivesAMemberCrash() throws InterruptedException {
         int keys = 5_000;
         byte[] payload = new byte[128];
         for (int start = 0; start < keys; start += 500) {
