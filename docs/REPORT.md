@@ -51,8 +51,8 @@
 
 | 产品 | 形态 | 不可用次数 | 失败读 | 失败写 | 丢失的键 | 集群自报安全耗时 | 首次安全检查耗时 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| hazelcast | embedded | 0 | 0 | 0 | 0 | 120,026 ms | 119,017 ms |
-| infinispan | embedded | 0 | 0 | 0 | 0 | 16 ms | 0 ms |
+| hazelcast | embedded | 0 | 0 | 0 | 0 | 120,019 ms | 119,011 ms |
+| infinispan | embedded | 0 | 0 | 0 | 0 | 2 ms | 0 ms |
 
 ## 三、功能对比
 

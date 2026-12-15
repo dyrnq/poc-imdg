@@ -29,8 +29,6 @@ import org.infinispan.counter.api.CounterConfiguration;
 import org.infinispan.counter.api.CounterManager;
 import org.infinispan.counter.api.CounterType;
 
-import java.net.InetAddress;
-import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -195,23 +193,24 @@ final class InfinispanRemoteClient implements ImdgClient {
 
     // --------------------------------------------------------------- cluster
 
+    /**
+     * The servers of the cluster, labelled {@code server-1}, {@code server-2}, ...
+     *
+     * <p>The addresses the client reports are the physical addresses of the cluster, which
+     * are the container addresses on the Docker network. The number of servers and the
+     * change around a failure are what the HA report needs, so the addresses themselves
+     * are not written down.
+     */
     @Override
     public List<String> members() {
-        // The client knows every server under both the name it dialled and the address the
-        // cluster reported; count each member once, by its IP address.
-        Set<String> unique = new LinkedHashSet<>();
-        for (String server : manager.getServers()) {
-            int colon = server.lastIndexOf(':');
-            try {
-                unique.add(InetAddress.getByName(server.substring(0, colon)).getHostAddress()
-                        + server.substring(colon));
-            } catch (UnknownHostException e) {
-                unique.add(server);
-            }
-        }
+        Set<String> unique = new LinkedHashSet<>(List.of(manager.getServers()));
         List<String> servers = new ArrayList<>(unique);
         servers.sort(String::compareTo);
-        return servers;
+        List<String> labels = new ArrayList<>(servers.size());
+        for (int i = 0; i < servers.size(); i++) {
+            labels.add("server-" + (i + 1));
+        }
+        return labels;
     }
 
     /**

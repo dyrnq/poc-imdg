@@ -128,12 +128,19 @@ abstract class HazelcastAdapter implements ImdgClient {
 
     // --------------------------------------------------------------- cluster
 
+    /**
+     * The members, labelled with their UUID.
+     *
+     * <p>The address of a member is its host name or IP and the port it listens on, which
+     * would put the name of the machine or the address of the container into every result
+     * file. The UUID identifies the node just as well.
+     */
     @Override
     public List<String> members() {
-        List<String> addresses = new ArrayList<>();
-        hz.getCluster().getMembers().forEach(member -> addresses.add(member.getAddress().toString()));
-        addresses.sort(String::compareTo);
-        return addresses;
+        List<String> ids = new ArrayList<>();
+        hz.getCluster().getMembers().forEach(member -> ids.add(member.getUuid().toString()));
+        ids.sort(String::compareTo);
+        return ids;
     }
 
     @Override

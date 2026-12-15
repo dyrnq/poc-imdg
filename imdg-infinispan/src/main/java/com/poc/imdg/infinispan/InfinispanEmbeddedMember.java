@@ -71,9 +71,10 @@ final class InfinispanEmbeddedMember implements ImdgMember {
         return options.cacheName();
     }
 
+    /** The node UUID, not the JGroups address: that one is the host name plus the pid. */
     @Override
     public String memberId() {
-        return String.valueOf(manager.getAddress());
+        return manager.getAddress().getNodeUUID().toString();
     }
 
     @Override
@@ -202,12 +203,19 @@ final class InfinispanEmbeddedMember implements ImdgMember {
 
     // --------------------------------------------------------------- cluster
 
+    /**
+     * The members, labelled with their node UUID.
+     *
+     * <p>The JGroups address of a node is its host name plus the process id, which would
+     * put the name of the machine into every result file. The UUID identifies the node
+     * just as well and reveals nothing about the host.
+     */
     @Override
     public List<String> members() {
-        List<String> addresses = new ArrayList<>();
-        manager.getMembers().forEach(address -> addresses.add(String.valueOf(address)));
-        addresses.sort(String::compareTo);
-        return addresses;
+        List<String> ids = new ArrayList<>();
+        manager.getMembers().forEach(address -> ids.add(address.getNodeUUID().toString()));
+        ids.sort(String::compareTo);
+        return ids;
     }
 
     @Override
