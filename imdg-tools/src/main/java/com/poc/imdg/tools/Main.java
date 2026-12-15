@@ -55,6 +55,7 @@ public final class Main {
                   --duration SECONDS  (default 60)
                   --read-ratio 0..1   for mixed (default 0.8)
                   --batch N           entries per putAll/getAll (default 100)
+                  --strict            exit non-zero when an operation failed
                   --tag NAME          label used in the result file name
 
                 ha options:
@@ -68,6 +69,7 @@ public final class Main {
                   --phase-file PATH        write the current phase (populated, killed, ...) to this file
                   --restart true      embedded: start a replacement member afterwards
                   --probe-millis MS   how long to keep probing after the kill (default 30000)
+                  --strict            exit non-zero when a key was lost or an operation failed
                   --tag NAME
 
                 features options:

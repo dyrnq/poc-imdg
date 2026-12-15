@@ -79,7 +79,7 @@ jobs:
       - name: HA scenario (kill a member, then start a replacement)
         run: |
           java -Xms1g -Xmx3g -jar imdg-tools/target/imdg-tools-1.0.0-SNAPSHOT.jar ha \
-            --vendor ${{ matrix.vendor }} --mode embedded --restart true \
+            --vendor ${{ matrix.vendor }} --mode embedded --restart true --strict \
             --keys 5000 --probe-millis 20000 --tag ci
 
       - name: Compare with the committed capability baseline
@@ -126,12 +126,12 @@ jobs:
             --near-cache true --strict --tag ci
 
       - name: HA scenario (kill a member, then start it again)
-        run: scripts/ha-cluster.sh ${{ matrix.vendor }} --keys 5000 --probe-millis 20000 --tag ci
+        run: scripts/ha-cluster.sh ${{ matrix.vendor }} --keys 5000 --probe-millis 20000 --strict --tag ci
 
       - name: Benchmark
         run: |
           for workload in put get mixed putall getall; do
-            scripts/run.sh ${{ matrix.vendor }} client bench --workload "$workload" \
+            scripts/run.sh ${{ matrix.vendor }} client bench --workload "$workload" --strict \
               --duration "${{ inputs.bench-duration || 15 }}" --warmup 5 \
               --keys 50000 --value-size 1024 --threads 8 --tag ci
           done

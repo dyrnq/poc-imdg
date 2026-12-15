@@ -49,6 +49,9 @@ public final class HaMain {
         String restartTrigger = args.get("--restart-trigger", null);
         Path phaseFile = args.has("--phase-file") ? Path.of(args.get("--phase-file", null)) : null;
         long triggerTimeoutMillis = args.getLong("--trigger-timeout-millis", 300_000);
+        // In CI the scenario has to end in a verdict, not just in a number: losing a key
+        // or failing an operation while a member is down is a failure of the product.
+        boolean strict = args.getBoolean("--strict", false);
 
         try (Grid grid = Grid.open(args)) {
             ImdgClient client = grid.client();
@@ -181,6 +184,28 @@ public final class HaMain {
             Path file = Results.write(out, "ha-" + client.vendor() + "-" + result.get("mode") + "-" + tag + ".json", result);
             System.out.println("Result: " + file);
             writePhase(phaseFile, "done");
+
+            if (strict) {
+                List<String> problems = new ArrayList<>();
+                if (missing > 0) {
+                    problems.add(missing + " keys were lost");
+                }
+                if (probe.missingReads > 0) {
+                    problems.add(probe.missingReads + " reads returned no value");
+                }
+                if (probe.failedReads > 0 || probe.failedWrites > 0) {
+                    problems.add(probe.failedReads + " reads and " + probe.failedWrites + " writes failed");
+                }
+                if (!safe) {
+                    problems.add("the cluster did not report itself safe again");
+                }
+                if (missingAfterRestart != null && missingAfterRestart > 0) {
+                    problems.add(missingAfterRestart + " keys were lost after the restart");
+                }
+                if (!problems.isEmpty()) {
+                    throw new IllegalStateException("The HA scenario failed: " + String.join("; ", problems));
+                }
+            }
         }
     }
 

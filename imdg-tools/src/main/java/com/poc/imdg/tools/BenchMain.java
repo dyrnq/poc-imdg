@@ -46,6 +46,9 @@ public final class BenchMain {
         int batch = args.getInt("--batch", 100);
         String tag = args.get("--tag", "run");
         Path out = Path.of(args.get("--out", "results"));
+        // A single failed operation means the product gave up on something; in CI that
+        // has to fail the job instead of being a number in the log.
+        boolean strict = args.getBoolean("--strict", false);
 
         try (Grid grid = Grid.open(args)) {
             ImdgClient client = grid.client();
@@ -123,6 +126,10 @@ public final class BenchMain {
             Path file = Results.write(out, "bench-" + client.vendor() + "-" + result.get("mode") + "-"
                     + workload + "-" + tag + ".json", result);
             System.out.println("Result: " + file);
+
+            if (strict && errors > 0) {
+                throw new IllegalStateException("The benchmark saw " + errors + " failed operations");
+            }
         }
     }
 

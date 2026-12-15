@@ -92,7 +92,11 @@ scripts/run-all.sh 60 20      # 基准测试的测量时长和预热时长（秒
 
 - 探针结果是 `FAILED` 就让作业失败（`features --strict`）；
 - `UNSUPPORTED` 和 `ENTERPRISE` 是产品的事实，不算失败；
-- 和基线相比，某项能力从 `OK` 变成失败，`scripts/check-capabilities.py` 会让作业失败。
+- 和基线相比，某项能力从 `OK` 变成失败，`scripts/check-capabilities.py` 会让作业失败；
+- **HA 场景丢了键、有读写失败、或者集群没能自报安全，作业失败**（`ha --strict`）；
+- **基准测试里出现任何一次失败的操作，作业失败**（`bench --strict`）。
+
+最后两条是这个流水线存在的意义：没有它们，流水线只能证明"工具跑完了"，证明不了"产品行为是对的"——丢一半数据也会全绿。
 
 基线在 `docs/feature-matrix-baseline.json`，用 `python3 scripts/fill-report.py --write-baseline` 重新生成——升级产品版本、想更新基线时才需要这么做。
 
@@ -105,7 +109,9 @@ java -jar imdg-tools/target/imdg-tools-1.0.0-SNAPSHOT.jar <bench|ha|features> [�
 ```
 
 - **bench**：闭环压测。每个线程一次发一个操作并记录延迟，输出 ops/s 和延迟分位数。
+  加 `--strict` 时，只要有一次操作失败就以非零码退出。
 - **ha**：先写入一批数据，再杀一个节点，同时持续读写，报告不可用窗口、失败次数、丢失的键和恢复时间。
+  加 `--strict` 时，丢了键、有读写失败、或者集群没能自报安全，都会以非零码退出。
 - **features**：逐项检查能力，输出「可用 / 不支持 / 商业版 / 失败」。加 `--strict` 时，只要有
   探针是「失败」就以非零码退出（CI 用这个判定）。
 
@@ -196,4 +202,17 @@ Hazelcast 5.7 的开源 jar 里也不含 `hazelcast-prometheus` 之类的模块�
 
 `results/` 里的数字来自一台 4 核、同时跑着其它容器的机器，有噪声。两个产品是背靠背测的，
 相对比较才有意义；流水线只对"能力有没有变"和"功能有没有坏"负责，不对吞吐数字负责。
+
+### results/ 的约定
+
+仓库里的是**本地跑的那一份**（tag `check`），流水线跑的是另一份（tag `ci`），文件名不冲突：
+
+```
+results/features-hazelcast-embedded-check.json   # 本地
+results/features-hazelcast-embedded-ci.json      # CI（只在产物里）
+```
+
+CI 的产物保留 7 天，要用它替换仓库里那份就把文件下载下来放进 `results/`，再跑一次
+`python3 scripts/fill-report.py`。注意两份同名并存时，报告生成器按文件名排序取最后一个，
+`check` 排在 `ci` 前面，也就是本地的会被采用——想用 CI 的就先把本地的删掉。
 
