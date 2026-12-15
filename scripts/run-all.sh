@@ -15,6 +15,12 @@ mkdir -p results
 
 for vendor in hazelcast infinispan; do
   for mode in embedded client; do
+    # The client shape needs the three-node Docker cluster of that product.
+    if [ "$mode" = client ]; then
+      echo "=== $vendor : starting the cluster ==="
+      scripts/cluster.sh "$vendor" up
+    fi
+
     echo
     echo "=== $vendor / $mode : features ==="
     scripts/run.sh "$vendor" "$mode" features --near-cache true --tag matrix
@@ -35,6 +41,11 @@ for vendor in hazelcast infinispan; do
     done
     scripts/run.sh "$vendor" "$mode" bench --workload get --near-cache true \
       --duration "$duration" --warmup "$warmup" --tag near-cache
+
+    if [ "$mode" = client ]; then
+      echo "=== $vendor : stopping the cluster ==="
+      scripts/cluster.sh "$vendor" down
+    fi
   done
 done
 
