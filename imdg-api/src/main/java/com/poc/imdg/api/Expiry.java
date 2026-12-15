@@ -6,7 +6,9 @@ import java.util.function.Function;
 /** Shared by the expiration probes of both products. */
 public final class Expiry {
 
-    private static final long MAX_WAIT_NANOS = TimeUnit.SECONDS.toNanos(90);
+    // The delay is up to a few tens of seconds when a near cache holds the entry, and it
+    // depends on how busy the machine is. Five minutes leaves room without hiding a hang.
+    private static final long MAX_WAIT_NANOS = TimeUnit.SECONDS.toNanos(300);
     private static final long SLOW_NANOS = TimeUnit.SECONDS.toNanos(3);
 
     private Expiry() {
@@ -38,6 +40,6 @@ public final class Expiry {
                         : "gone after " + elapsed / 1_000_000 + " ms";
             }
         }
-        throw new IllegalStateException("the entry is still present 90 s after its 1 s time-to-live");
+        throw new IllegalStateException("the entry is still present 5 minutes after its 1 s time-to-live");
     }
 }

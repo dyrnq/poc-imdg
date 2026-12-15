@@ -213,13 +213,15 @@ public final class GenericProbes {
                     List<CacheEvent> events = Collections.synchronizedList(new ArrayList<>());
                     AutoCloseable handle = client.addListener(events::add);
                     try {
-                        for (int attempt = 1; attempt <= 30; attempt++) {
+                        // The events come from the member that owns the key, so a busy
+                        // machine needs more time than a quiet one.
+                        for (int attempt = 1; attempt <= 15; attempt++) {
                             String key = "listen-" + UUID.randomUUID();
                             events.clear();
                             client.put(key, new byte[]{1});
                             client.put(key, new byte[]{2});
                             client.remove(key);
-                            long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(700);
+                            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
                             while (System.nanoTime() < deadline && !hasAllThree(events)) {
                                 Thread.sleep(20);
                             }

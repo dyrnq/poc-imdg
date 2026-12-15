@@ -155,24 +155,33 @@ public final class HazelcastProbes {
                     }
                     IMap<String, byte[]> map = ctx.nativeHandle(HazelcastInstance.class)
                             .getMap(ctx.options().cacheName());
-                    String key = "near-" + UUID.randomUUID();
-                    map.put(key, new byte[]{1});
-                    try {
-                        map.get(key);
-                        map.get(key);
-                        map.get(key);
-                        NearCacheStats stats = map.getLocalMapStats().getNearCacheStats();
-                        if (stats == null) {
-                            throw new IllegalStateException("no near cache is configured on this instance");
-                        }
-                        if (stats.getHits() < 2 || stats.getMisses() < 1) {
-                            throw new IllegalStateException("unexpected counters: hits=" + stats.getHits()
-                                    + ", misses=" + stats.getMisses());
-                        }
-                        return "hits=" + stats.getHits() + ", misses=" + stats.getMisses();
-                    } finally {
-                        map.remove(key);
+                    NearCacheStats stats = map.getLocalMapStats().getNearCacheStats();
+                    if (stats == null) {
+                        throw new IllegalStateException("no near cache is configured on this instance");
                     }
+                    // A near cache only serves a read whose key belongs to another member, so
+                    // a single random key would fail a third of the time. Try several keys
+                    // and ask whether the near cache served any read at all.
+                    long hitsBefore = stats.getHits();
+                    int keys = 20;
+                    for (int i = 0; i < keys; i++) {
+                        String key = "near-" + UUID.randomUUID();
+                        map.put(key, new byte[]{1});
+                        try {
+                            map.get(key);
+                            map.get(key);
+                            map.get(key);
+                        } finally {
+                            map.remove(key);
+                        }
+                    }
+                    NearCacheStats after = map.getLocalMapStats().getNearCacheStats();
+                    long hits = after.getHits() - hitsBefore;
+                    if (hits <= 0) {
+                        throw new IllegalStateException("the near cache served none of " + keys
+                                + " keys (hits=" + after.getHits() + ", misses=" + after.getMisses() + ")");
+                    }
+                    return hits + " reads served from the near cache";
                 });
     }
 

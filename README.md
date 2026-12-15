@@ -115,6 +115,9 @@ java -jar imdg-tools/target/imdg-tools-1.0.0-SNAPSHOT.jar <bench|ha|features> [�
 - **features**：逐项检查能力，输出「可用 / 不支持 / 商业版 / 失败」。加 `--strict` 时，只要有
   探针是「失败」就以非零码退出（CI 用这个判定）。
 
+探针的判定条件都和机器快慢无关：近缓存那项不看累计计数器，只看自己这一轮有没有被近缓存服务过；
+过期那项的等待上限是 5 分钟（近缓存会让条目多活几十秒）；监听器那项每个键等 3 秒。
+
 `java -jar imdg-tools-1.0.0-SNAPSHOT.jar` 不带参数会列出全部选项。
 
 ## 目录
