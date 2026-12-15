@@ -8,6 +8,7 @@ import com.poc.imdg.api.ImdgOptions;
 import com.poc.imdg.api.Mode;
 import com.poc.imdg.api.Person;
 import com.poc.imdg.api.PersonInitializer;
+import org.infinispan.client.hotrod.MetadataValue;
 import org.infinispan.client.hotrod.RemoteCache;
 import org.infinispan.client.hotrod.RemoteCacheManager;
 import org.infinispan.client.hotrod.RemoteCounterManagerFactory;
@@ -31,6 +32,7 @@ import org.infinispan.counter.api.CounterType;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -136,9 +138,22 @@ final class InfinispanRemoteClient implements ImdgClient {
         return cache.replace(key, value) != null;
     }
 
+    /**
+     * Conditional remove.
+     *
+     * <p>The stock {@code RemoteCache.remove(key, value)} of 16.3.3 compares the values with
+     * {@code equals()}, which for a {@code byte[]} compares references, so it never matches
+     * and always reports false. This implementation compares the bytes and removes the entry
+     * by its version, which is what the caller means.
+     */
     @Override
     public boolean remove(String key, byte[] value) {
-        return cache.remove(key, value);
+        MetadataValue<byte[]> current = cache.getWithMetadata(key);
+        if (current == null || current.getValue() == null
+                || !Arrays.equals(current.getValue(), value)) {
+            return false;
+        }
+        return cache.removeWithVersion(key, current.getVersion());
     }
 
     @Override

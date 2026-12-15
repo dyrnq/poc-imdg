@@ -13,7 +13,7 @@
 1. **读写各有胜负：Hazelcast 写更快，Infinispan 读更快。**
    嵌入式形态下 Hazelcast 的单条 `put` 快 34%、`putAll` 快一倍，而 Infinispan 的单条 `get` 快一倍、`getAll` 快 2.8 倍、80/20 混合负载快 27%。
 2. **Infinispan 16 把更多能力从核心包拆了出去。** 嵌入式近缓存、分布式计数器、Multimap 都不在 `infinispan-core` 里了，要单独引依赖；而且开源版已经没有 Java 序列化可用（16.3 标记为 deprecated）。
-3. **Hot Rod 客户端的能力明显少于嵌入式。** 没有分布式锁、没有事务、没有服务端函数、没有条目版本；条件删除 `remove(key, value)` 还有一个实现缺陷（见下）。
+3. **Hot Rod 客户端的能力明显少于嵌入式。** 没有分布式锁、没有事务、没有服务端函数、没有条目版本；条件删除 `remove(key, value)` 的实现还有缺陷，本 POC 的适配层绕了过去（见下）。
 4. **两个产品杀节点都不丢数据。** 3 节点、同步备份 1 份，SIGKILL 掉一个节点后，两个产品都没有出现读写失败，也没有丢键。
 5. **但 Hazelcast 的 `isClusterSafe()` 在节点刚死时会阻塞 2 分钟**，Infinispan 11 ms 就返回。这是本次 POC 里最值得注意的一个差异。
 6. **开源版的功能缺口在 Hazelcast 侧更集中**：CP 子系统（线性一致锁、线性一致计数器）和 Hot Restart 都是商业版功能，Hazelcast 5.7 的成员一旦配置了 `cp-member-count > 0` 就拒绝启动。
@@ -60,7 +60,7 @@
 | --- | --- | --- | --- | --- |
 | map-crud | OK | OK | OK | OK |
 | map-batch | OK | OK | OK | OK |
-| map-conditional | OK | OK | FAILED | OK |
+| map-conditional | OK | OK | OK | OK |
 | object-pojo | OK | OK | OK | OK |
 | query-equal | OK | OK | OK | OK |
 | lock-mutex | OK | OK | UNSUPPORTED | OK |
@@ -87,7 +87,6 @@
 | hazelcast | embedded | cp-fenced-lock | ENTERPRISE | CP subsystem is a licensed feature. Please ensure you have an Enterprise license that enables CP. |
 | hazelcast | embedded | cp-atomic-long | ENTERPRISE | CP subsystem is a licensed feature. Please ensure you have an Enterprise license that enables CP. |
 | hazelcast | embedded | persistence | ENTERPRISE | Hot Restart requires Hazelcast Enterprise Edition |
-| infinispan | client | map-conditional | FAILED | IllegalStateException: remove(key, value) reported false although the entry holds exactly that value |
 | infinispan | client | lock-mutex | UNSUPPORTED | Hot Rod exposes no lock API; a remote lock needs a server-side task or the Clustered Lock REST endpoint |
 | infinispan | client | transaction | UNSUPPORTED | Hot Rod has no client transaction API |
 | infinispan | client | entry-processor | UNSUPPORTED | Hot Rod has no entry processor; server-side compute needs a deployed task |
@@ -111,7 +110,7 @@
 - **嵌入式没有近缓存。** Infinispan 16 把近缓存从核心包里拿掉了，只剩 Hot Rod 客户端的近缓存。
 - **Hot Rod 客户端没有分布式锁 API。** 服务端有 `ClusteredLock`（`infinispan-clustered-lock` 模块），但客户端调不到，只能走 Clustered Lock 的 REST 端点。
 - **Hot Rod 客户端没有事务。** 服务端支持悲观事务，客户端只能靠自己实现（先读版本再按版本写）。
-- **`remove(key, value)` 在客户端上有缺陷。** 它用 `value.equals(metadataValue.getValue())` 比较，对 `byte[]` 是引用比较，永远不相等，所以条件删除在 Hot Rod 上永远返回 `false`。要按值删除得用 `getWithMetadata()` 拿版本号再调 `removeWithVersion(key, version)`。
+- **`remove(key, value)` 在客户端上有缺陷。** 它用 `value.equals(metadataValue.getValue())` 比较，对 `byte[]` 是引用比较，永远不相等，所以条件删除在 Hot Rod 上永远返回 `false`。要按值删除得用 `getWithMetadata()` 拿版本号再调 `removeWithVersion(key, version)`——本 POC 的适配层就是这么绕过去的，所以表里这一项是 `OK`。
 - **没有服务端函数。** entry processor 在客户端没有对应物。
 - **序列化是最大的迁移成本。** 16.3 默认用 Protostream，POJO 需要一份 schema 和一个 `MessageMarshaller`（正常项目里用注解处理器生成）；`JavaSerializationMarshaller` 还能用，但已经 deprecated，官方明确说它有反序列化攻击面。
 - **函数（跨节点传递的 `Serializable`）也需要 Protostream marshaller。** 光实现 `Serializable` 不够——这一点在嵌入式模式下会直接报错。

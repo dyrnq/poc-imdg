@@ -40,7 +40,7 @@
   "infinispan|client|listener": "OK",
   "infinispan|client|lock-mutex": "UNSUPPORTED",
   "infinispan|client|map-batch": "OK",
-  "infinispan|client|map-conditional": "FAILED",
+  "infinispan|client|map-conditional": "OK",
   "infinispan|client|map-crud": "OK",
   "infinispan|client|near-cache": "OK",
   "infinispan|client|object-pojo": "OK",
