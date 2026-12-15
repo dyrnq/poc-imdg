@@ -121,9 +121,17 @@ if "--write-baseline" in sys.argv:
         handle.write("\n")
     print("baseline written: docs/feature-matrix-baseline.json")
 
+# The API overlap section, computed from the results and the jar survey.
+import subprocess
+overlap = subprocess.run(["python3", os.path.join(os.path.dirname(os.path.abspath(__file__)), "api-overlap.py")],
+                         capture_output=True, text=True, check=True).stdout.strip()
+
 report = open("docs/REPORT.md").read()
 report = replace_section(report, "## 一、性能\n", "\n## 二、高可用", bench_table)
 report = replace_section(report, "## 二、高可用\n", "\n## 三、功能对比", ha_table)
-report = replace_section(report, "## 三、功能对比\n", "\n## 四、", feature_section)
+# The overlap section first: its end anchor is the next heading, so it has to be
+# filled before the section above it, which ends where this one starts.
+report = replace_section(report, "## 三·一、API 重叠与独有\n", "\n## 四、", overlap)
+report = replace_section(report, "## 三、功能对比\n", "\n## 三·一、API 重叠与独有", feature_section)
 open("docs/REPORT.md", "w").write(report)
 print("report filled")

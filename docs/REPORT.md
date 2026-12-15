@@ -93,6 +93,53 @@
 | infinispan | embedded | near-cache | UNSUPPORTED | Infinispan 16 has no near cache for embedded caches |
 | infinispan | embedded | cas-by-version | UNSUPPORTED | only the Hot Rod client has entry versions |
 
+## 三·一、API 重叠与独有
+
+### 矩阵实测的统计
+
+矩阵里一共 18 个探针。判定口径：一个能力只要在某种形态下可用就算「支持」。
+
+| 分类 | 数量 | 明细 |
+| --- | --- | --- |
+| 两边都支持 | 12 | `map-crud`、`map-batch`、`map-conditional`、`object-pojo`、`query-equal`、`lock-mutex`、`counter-atomic`、`listener`、`transaction`、`near-cache`、`expiration`、`entry-processor` |
+| 只有 hazelcast 有 | 2 | `sql`、`id-generator` |
+| 只有 infinispan 有 | 2 | `persistence`、`cas-by-version` |
+| 都没有 | 2 | `cp-fenced-lock`、`cp-atomic-long` |
+
+### 按功能域的 API 对照
+
+这一张是读 5.7.0 和 16.3.3 的 jar 得出的，比矩阵全，但**没有逐项实测**——矩阵里没有的能力不代表不能用，只代表这次没测。
+
+| 功能域 | Hazelcast 5.7 | Infinispan 16.3 | 归属 |
+| --- | --- | --- | --- |
+| KV 缓存 | IMap | Cache / RemoteCache | 两边都有 |
+| 批量读写 | putAll / getAll | putAll / getAll | 两边都有 |
+| 条件写 | putIfAbsent / replace / remove(k,v) | 同名 | 两边都有 |
+| 条目版本（按版本 CAS） | 无公开 API | getWithMetadata / removeWithVersion | 仅 Infinispan |
+| 分布式集合 | IList / ISet / IQueue / ITopic / Ringbuffer / MultiMap | 只有 Multimap | 仅 Hazelcast |
+| JCache (javax.cache) | 支持（cache-api 依赖） | 支持（独立依赖） | 两边都有 |
+| 分布式锁 | IMap.lock（AP） | ClusteredLock（独立模块，可配 ownership/reliability） | 两边都有 |
+| 线性一致的锁 | FencedLock（CP 子系统，企业版） | 无 | 仅 Hazelcast |
+| 分布式计数器 | entry processor（AP）/ IAtomicLong（CP，企业版） | Clustered Counter（强/弱，开源可用） | 两边都有 |
+| 事务 | TransactionContext | TransactionManager（悲观 / 乐观可选） | 两边都有 |
+| 事件监听 | EntryListener | @Listener / @ClientListener | 两边都有 |
+| 近缓存 | 成员侧 + 客户端侧 | 只有 Hot Rod 客户端 | 两边都有 |
+| 过期（TTL） | put(k,v,ttl) / MapConfig | lifespan / maxIdle | 两边都有 |
+| 服务端函数 | EntryProcessor | compute（需要 Protostream marshaller） | 两边都有 |
+| 查询 / SQL | SQL（hazelcast-sql 模块）+ Predicates | Ickle + Hibernate Search 索引 | 两边都有 |
+| 向量检索 | Vector 集合（5.5+） | 无 | 仅 Hazelcast |
+| 分布式 ID | FlakeIdGenerator | 无 | 仅 Hazelcast |
+| 持久化 | Hot Restart（企业版）/ MapStore | Soft Index File Store + cachestore-jdbc/sql | 两边都有 |
+| 脚本 | 无 | Lua（infinispan-scripting 模块） | 仅 Infinispan |
+| 服务端任务 | 无（用 EntryProcessor 代替） | infinispan-tasks 模块 | 仅 Infinispan |
+| 锚定键 | 无 | anchored-keys 模块 | 仅 Infinispan |
+| 流式读取 | 无 | Hot Rod streaming | 仅 Infinispan |
+| 多协议接入 | 原生客户端协议 | Hot Rod + REST + RESP + Memcached | 仅 Infinispan |
+| CP 子系统 | 有（企业版） | 无 | 仅 Hazelcast |
+| Jet 流处理引擎 | 有（SQL 依赖它，默认关闭） | 无 | 仅 Hazelcast |
+
+共 25 个功能域：两边都有 13 个，只有 Hazelcast 6 个，只有 Infinispan 6 个。
+
 ## 四、两个产品各自要注意的地方
 
 ### Hazelcast 5.7
